@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>UCS553 Mini-Project Report — CPMS</title>
+<style>
+@page { size: A4; margin: 22mm 18mm; }
+body { font-family: "Liberation Serif", serif; line-height: 1.45; color: #111; font-size: 11pt; }
+h1,h2,h3 { color: #17365d; } h1 { font-size: 22pt; } h2 { font-size: 16pt; margin-top: 26px; border-bottom: 1px solid #8ea9db; }
+h3 { font-size: 13pt; } .cover { text-align:center; padding-top:120px; page-break-after:always; }
+.cover h1 { font-size:28pt; } .meta { margin-top: 65px; line-height: 2; } .page { page-break-before: always; }
+table { border-collapse: collapse; width:100%; margin: 10px 0 18px; } th,td { border:1px solid #888; padding:6px; vertical-align:top; } th { background:#d9eaf7; }
+img.diagram { display:block; max-width:100%; max-height:610px; margin: 12px auto 28px; } code, pre { font-family: "Liberation Mono", monospace; font-size: 8.5pt; } pre { white-space: pre-wrap; background:#f4f6f8; border:1px solid #ccd6df; padding:9px; }
+.note { background:#fff3cd; border-left:4px solid #d39e00; padding:9px; } .caption { text-align:center; font-style:italic; }
+ul { margin-top: 3px; } a { color:#17365d; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <h1>Campus Permission Management System</h1>
+  <h2>UCS553 — Enterprise Web Application</h2>
+  <p>Mini-Project Report</p>
+  <div class="meta">
+    <p><b>Submitted by:</b> ________________________________</p>
+    <p><b>Roll Number(s):</b> ________________________________</p>
+    <p><b>Department:</b> ________________________________</p>
+    <p><b>Faculty Guide:</b> ________________________________</p>
+    <p><b>Institution:</b> Thapar Institute of Engineering &amp; Technology</p>
+    <p><b>Submission Date:</b> 2 December 2026</p>
+  </div>
+</section>
+
+<section>
+<h1>Abstract</h1>
+<p>The Campus Permission Management System (CPMS) is a Java desktop application that digitises the process through which campus clubs and societies request permission for events and activities. It replaces paper forms and informal email chains with a traceable workflow. A club representative creates a request, the assigned faculty advisor reviews it, the DOSA office performs the second review, and the Associate Dean makes the final decision. Each decision is recorded with its actor, timestamp and remarks.</p>
+<p>The system uses JavaFX for its user interface, MySQL for relational persistence and JDBC for database access. It enforces role-specific access, preserves an approval audit trail, stores attachment metadata, and provides backup/export facilities. This report describes the problem, design, implementation and verification status of CPMS.</p>
+<h2>Table of Contents</h2>
+<ol><li>Introduction</li><li>System Design</li><li>Implementation</li><li>Results and Verification</li><li>Conclusion</li><li>References</li></ol>
+</section>
+
+<section class="page">
+<h1>Chapter 1 — Introduction</h1>
+<h2>1.1 Problem Statement</h2>
+<p>Campus societies routinely require permission to organise events, use facilities or conduct activities. A manual workflow makes pending ownership, status and historical decisions difficult to identify. It also risks approvals being bypassed, documents being misplaced, and rejection reasons not reaching applicants.</p>
+<h2>1.2 Objectives</h2>
+<ul><li>Provide a single system for creating and tracking permission requests.</li><li>Enforce the approval order: Faculty Advisor → DOSA Representative → Associate Dean.</li><li>Restrict each role to actions and requests within its authority.</li><li>Maintain a durable, chronological approval history with remarks.</li><li>Support attachments, request backup and human-readable export.</li></ul>
+<h2>1.3 Scope</h2>
+<p>The solution supports four roles: Club/Society Representative, Faculty Advisor, DOSA Representative and Associate Dean. It includes database-managed permission categories, draft requests, approvals, rejections and local attachment storage. It is a JavaFX desktop application rather than a browser-hosted web application.</p>
+</section>
+
+<section class="page">
+<h1>Chapter 2 — System Design</h1>
+<h2>2.1 Architecture</h2>
+<p>CPMS follows a four-layer design. JavaFX FXML views and controllers form the presentation layer; services apply validation and workflow rules; DAO interfaces and JDBC implementations isolate persistence; MySQL stores the relational data. Filesystem storage is used for attachments and backups.</p>
+<img class="diagram" src="../docs/diagrams/export/architecture-diagram.png" alt="Architecture diagram"><p class="caption">Figure 2.1: CPMS layered architecture</p>
+<h2>2.2 Use Cases</h2>
+<p>Representatives authenticate, submit requests, add supporting documents, review the approval history and export backups. Reviewers authenticate, access their pending/reviewed queues and approve or reject with remarks.</p>
+<img class="diagram" src="../docs/diagrams/export/use-case-diagram.png" alt="Use case diagram"><p class="caption">Figure 2.2: CPMS use cases by role</p>
+<h2>2.3 Class Design</h2>
+<p>Core entities are User, Society, PermissionType, PermissionRequest, Approval and Attachment. Service classes separate authentication, request handling, approvals, attachments, dashboard aggregation and backup operations.</p>
+<img class="diagram" src="../docs/diagrams/export/class-diagram.png" alt="Class diagram"><p class="caption">Figure 2.3: Key domain and service classes</p>
+</section>
+
+<section class="page">
+<h2>2.4 Request Lifecycle</h2>
+<p>A request can be saved as a draft or submitted immediately. Submitted requests progress through faculty, DOSA and Associate Dean approval. A rejection at any stage terminates progression and requires explanatory remarks.</p>
+<img class="diagram" src="../docs/diagrams/export/activity-diagram.png" alt="Activity diagram"><p class="caption">Figure 2.4: Permission-request activity flow</p>
+<h2>2.5 Database Design</h2>
+<p>The MySQL schema contains Users, Societies, Permission_Types, Requests, Approvals and Attachments. Foreign keys preserve referential integrity; check constraints restrict roles, statuses, approval levels and decisions; indexes support queue and lookup queries.</p>
+<img class="diagram" src="../docs/diagrams/export/er-diagram.png" alt="Entity relationship diagram"><p class="caption">Figure 2.5: CPMS entity-relationship diagram</p>
+<table><tr><th>Table</th><th>Responsibility</th></tr><tr><td>Users</td><td>Accounts, BCrypt password hashes, roles and society link.</td></tr><tr><td>Societies</td><td>Society details and assigned faculty advisor.</td></tr><tr><td>Permission_Types</td><td>Active, database-driven request categories.</td></tr><tr><td>Requests</td><td>Request details and current workflow status.</td></tr><tr><td>Approvals</td><td>Append-only decision/audit records.</td></tr><tr><td>Attachments</td><td>File metadata and local storage path.</td></tr></table>
+</section>
+
+<section class="page">
+<h1>Chapter 3 — Implementation</h1>
+<h2>3.1 Technology Stack</h2>
+<table><tr><th>Technology</th><th>Use</th></tr><tr><td>Java 17</td><td>Core application language and business logic.</td></tr><tr><td>JavaFX 17 / FXML / CSS</td><td>Desktop interface, layouts and styling.</td></tr><tr><td>MySQL 8 and JDBC</td><td>Relational storage and parameterised SQL access.</td></tr><tr><td>Maven</td><td>Build, dependency and test lifecycle.</td></tr><tr><td>jBCrypt</td><td>Safe password verification.</td></tr><tr><td>JUnit 5</td><td>Unit tests for services and file operations.</td></tr></table>
+<h2>3.2 Authentication and Access Control</h2>
+<p>AuthService validates credentials and verifies the stored BCrypt hash through PasswordUtil. SessionContext holds the authenticated user for navigation. RequestService limits representatives to their own society; faculty may inspect only requests for their assigned societies; administrative reviewers have workflow-level access.</p>
+<pre>if (!PasswordUtil.verifyPassword(password, user.getPasswordHash())) {
+    throw new UnauthorizedActionException("Invalid email or password.");
+}</pre>
+<h2>3.3 Request Creation</h2>
+<p>RequestService validates an active category, title, description and event-time ordering. A request becomes DRAFT when saved, or PENDING_FACULTY when submitted immediately. Only a representative whose account is linked to a society may create or submit it.</p>
+<h2>3.4 Approval Transactions</h2>
+<p>ApprovalService is the central workflow engine. It rejects invalid stages, verifies the assigned faculty advisor, demands remarks for rejection, records the decision and updates the request status inside one JDBC transaction.</p>
+<pre>conn.setAutoCommit(false);
+approvalDAO.save(conn, approval);
+requestDAO.updateStatus(conn, requestId, nextStatus);
+conn.commit();</pre>
+<p>On runtime or SQL failure the service rolls the transaction back, preventing an approval record and a request status from diverging.</p>
+<h2>3.5 Collections, File I/O and Exceptions</h2>
+<p>DashboardService uses HashMap for status counts, ArrayList for request results, LinkedList and Iterator for activities, and Comparator for ordering. ApprovalService uses HashSet to de-duplicate reviewed request identifiers. AttachmentService copies selected documents with buffered byte streams, while BackupService serializes request lists and writes text summaries through BufferedWriter. Custom exceptions represent validation, unauthorised actions, missing resources and database failures.</p>
+</section>
+
+<section class="page">
+<h1>Chapter 4 — Results and Verification</h1>
+<div class="note"><b>Verification note:</b> Diagram exports, report generation and the JUnit suite were completed: 19 tests passed with zero failures or errors. Live end-to-end execution and screenshots require a running MySQL server, valid local credentials and a GUI display. The available environment had no running MySQL socket; live workflow screenshots must therefore be inserted only after actual execution, not fabricated.</div>
+<h2>4.1 Test Matrix</h2>
+<table><tr><th>Scenario</th><th>Expected Result</th><th>Status</th></tr><tr><td>Automated JUnit suite</td><td>Authentication, requests, approvals, backups and attachments tested.</td><td>Passed: 19 tests, 0 failures/errors</td></tr><tr><td>Invalid login</td><td>Error message; no session created.</td><td>Pending live verification</td></tr><tr><td>All four role logins</td><td>Role-specific dashboard routes correctly.</td><td>Pending live verification</td></tr><tr><td>Create request and attachment</td><td>Request stored; attachment metadata and file available.</td><td>Pending live verification</td></tr><tr><td>Backup export</td><td>Serialized backup and summary export produced.</td><td>Pending live verification</td></tr><tr><td>Faculty → DOSA → Dean approval</td><td>Sequential statuses culminate in APPROVED.</td><td>Pending live verification</td></tr><tr><td>Rejection with remarks</td><td>Status becomes REJECTED; no later approval permitted.</td><td>Pending live verification</td></tr></table>
+<h2>4.2 Screenshot Insertion Checklist</h2>
+<ol><li>Login screen and invalid-password message.</li><li>Representative dashboard and completed request form with attachment.</li><li>Faculty, DOSA and Associate Dean approval queues.</li><li>Request details screen showing approval history and activity timeline.</li><li>Backup-export confirmation and rejection-with-remarks result.</li></ol>
+<p>Store the captured files under <code>reports/screenshots/</code> and replace this checklist with the actual images before final submission.</p>
+</section>
+
+<section class="page">
+<h1>Chapter 5 — Conclusion</h1>
+<p>CPMS provides a controlled, auditable solution for campus permission handling. Its separation of UI, service, DAO and database layers makes responsibilities clear and supports maintenance. The sequential workflow ensures that requests cannot skip institutional review stages, while the approval log and attachments make outcomes traceable. The next practical step is live execution against the configured MySQL instance and insertion of the resulting screenshots into Chapter 4.</p>
+<h1>References</h1>
+<ol><li>Oracle. Java Platform, Standard Edition documentation.</li><li>OpenJFX. JavaFX documentation.</li><li>MySQL. MySQL 8.0 Reference Manual.</li><li>Oracle. JDBC API documentation.</li><li>Apache Maven. Maven documentation.</li><li>jBCrypt project documentation.</li></ol>
+</section>
+</body></html>
